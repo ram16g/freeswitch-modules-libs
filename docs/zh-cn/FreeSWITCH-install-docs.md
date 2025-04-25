@@ -55,7 +55,11 @@ apt-get build-dep freeswitch
 		
 ## 编译FreeSWITCH
 
-开启 mariadb 和 curl 模块， vim modules.conf：
+开启 mariadb 和 curl 模块，进入源码目录，
+```bash
+cd  /home/freeswitch/freeswitch-1.10.11.-release
+```
+ 编辑模块配置文件， vim modules.conf
 ```txt
 databases/mod_mariadb 
 databases/curl
@@ -63,7 +67,6 @@ databases/curl
 去掉#号即可。
 
 ```bash
-cd  /home/freeswitch/freeswitch-1.10.11.-release	
 ./rebootstrap.sh -j
 ./configure  --prefix=/usr/local/freeswitchvideo  
 make -j 3
@@ -216,6 +219,10 @@ LANGUAGE=zh_CN.UTF-8
 source ~/.profile
 ```	
 
+## 语音识别和合成配置
+
+参考 [Set-up-ASR-TTS.md](Set-up-ASR-TTS.md)。
+
 ## 启动FreeSWITCH
 
 所有参数设置好之后，尝试启动 `FreeSWITCH` 。
@@ -231,9 +238,6 @@ load mod_funasr      # 如果提示：Module mod_funasr Already Loaded! 说明�
 load mod_aliyun_tts  # 如果提示：Module mod_aliyun_tts Already Loaded! 说明加载成功
 ```
 
-## 语音识别和合成配置
-
-参考 [Set-up-ASR-TTS.md](Set-up-ASR-TTS.md)。
 
 
 
