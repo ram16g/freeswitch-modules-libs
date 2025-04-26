@@ -89,6 +89,7 @@ cp lib/libhv.so  /usr/local/freeswitchvideo/lib/
 ```bash
 cd /home/freeswitch/
 git clone https://github.com/Tencent/rapidjson.git
+cd rapidjson/
 mkdir build && cd build
 cmake ..
 make install
