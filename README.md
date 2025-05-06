@@ -62,7 +62,7 @@ you need to use speak to re-open the session again if you want to speak again.
   是的，我们提供了预编译的FreeSWITCH-1.10.11，内置了 mod_funasr 和 mod_aliyun_tts 。
   它的运行环境是debain12.5，你需要配合docker运行它。
   docker镜像文件及FreeSWITCH下载地址: https://pan.baidu.com/s/1xFgMPCu0VKHKnG69QhyTlA 提取码: etv5  
-  部署文档参考共享文件目录下的文件 freeswitch-Deploy-for-easycallcenter365.txt 。  
+  部署文档参考目录下的文件 "部署文档.txt" 。  
   
   
 
