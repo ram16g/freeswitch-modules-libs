@@ -1,0 +1,16 @@
+<!-- 网关注册模式 -->
+<include>
+    <gateway name="MRWG">
+        <param name="realm" value="192.168.66.71:5080"/>
+        <param name="caller-id-in-from" value="true"/>
+        <param name="username" value="hfxf"/>
+        <param name="password" value="123456"/>
+	<param name="register" value="true"/>
+
+        <param name="origination_caller_id_number" value="008"/>
+        <param name="origination_caller_id_name" value="008"/>
+        <param name="effective_caller_id_number" value="008"/>
+        <param name="effective_caller_id_name" value="008"/>
+
+ </gateway>
+</include>

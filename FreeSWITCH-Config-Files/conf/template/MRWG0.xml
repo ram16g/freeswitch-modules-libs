@@ -1,0 +1,15 @@
+<!-- 网关，对接模式， 62159690是外显号码 -->
+<include>
+    <gateway name="MRWG">
+        <param name="realm" value="192.168.66.70:5090"/>
+        <param name="caller-id-in-from" value="false"/>	
+        <param name="register" value="false"/>
+		
+	<param name="origination_caller_id_number" value="62159690"/>
+	<param name="origination_caller_id_name" value="62159690"/>
+	<param name="effective_caller_id_number" value="62159690"/>
+	<param name="effective_caller_id_name" value="62159690"/>
+	<param name="username" value="62159690"/>
+
+ </gateway>
+</include>
