@@ -12,7 +12,7 @@ tar -zxvf  jdk-8u391-linux-x64.tar.gz -C /usr/local
 vi ~/.bashrc
 ```
  
-在.bashrc文件中，添加以下行来设置JAVA_HOME、JRE_HOME、CLASSPATH和PATH变量：
+在.bashrc文件中，在文件末尾处，添加以下行来设置JAVA_HOME、JRE_HOME、CLASSPATH和PATH变量：
 ```txt
 export JAVA_HOME=/usr/local/jdk1.8.0_391
 export JRE_HOME=${JAVA_HOME}/jre
