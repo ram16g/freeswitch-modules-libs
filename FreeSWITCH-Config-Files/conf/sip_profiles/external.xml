@@ -72,8 +72,7 @@
     <param name="accept-blind-auth" value="true"/>
     <param name="auth-calls" value="false"/>
 
-
-    <param name="odbc-dsn" value="mariadb://Server=easycallcenter365;Port=3306;Database=freeswitch;Uid=root;Pwd=123456;" />
+    <param name="odbc-dsn" value="mariadb://Server=127.0.0.1;Port=3306;Database=freeswitch;Uid=root;Pwd=easycallcenter365;" />
 
     <!-- TLS: disabled by default, set to "true" to enable -->
     <param name="tls" value="$${external_ssl_enable}"/>

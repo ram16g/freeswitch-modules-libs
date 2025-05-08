@@ -183,7 +183,7 @@
     <!-- <param name="core-db-dsn" value="mariadb://Server=localhost;Database=freeswitch;Uid=freeswitch;Pwd=pass;" /> -->
     <!-- <param name="core-db-dsn" value="dsn:username:password" /> -->
 
-    <param name="core-db-dsn" value="mariadb://Server=easycallcenter365;Port=3306;Database=freeswitch;Uid=root;Pwd=123456;" />
+    <param name="core-db-dsn" value="mariadb://Server=127.0.0.1;Port=3306;Database=freeswitch;Uid=root;Pwd=easycallcenter365;" />
     <!-- <param name="odbc-skip-autocommit-flip" value="true" /> -->
 
     <!-- 
