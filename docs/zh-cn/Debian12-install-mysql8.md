@@ -33,7 +33,7 @@ docker pull mysql:8.0.29
 
 chmod 644 my.cnf 
 
-docker run -p 3306:3306 --name mysql -v $PWD/data:/var/lib/mysql -v $PWD/my.cnf:/etc/my.cnf -e MYSQL_ROOT_PASSWORD=easycallcenter365 -d mysql:8.0.29
+docker run --network=host --name mysql -v $PWD/data:/var/lib/mysql -v $PWD/my.cnf:/etc/my.cnf -e MYSQL_ROOT_PASSWORD=easycallcenter365 -d mysql:8.0.29
 
 #进入容器
 docker exec -it mysql /bin/bash
