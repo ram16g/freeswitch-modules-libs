@@ -701,7 +701,7 @@ static switch_status_t aliyuntts_speech_open(switch_speech_handle_t *sh, const c
 				else {
 					// Get next TTS text from queue
 					void *pop;
-					if (switch_queue_trypop(pvt->tts_text_queue, &pop) == SWITCH_STATUS_SUCCESS && pop &&
+					if (switch_queue_pop(pvt->tts_text_queue, &pop) == SWITCH_STATUS_SUCCESS && pop &&
 						!pvt->tts_closed.load()) {
 						char* tts_text = (char *)pop;
 						switch_log_printf(SWITCH_CHANNEL_LOG, SWITCH_LOG_INFO,
