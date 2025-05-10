@@ -38,7 +38,7 @@ Example:
 
 first request:
 ```xml
-<action application="speak" data="aliyun_tts|aixia|上午好，这里是未来科技公司"/>
+<action application="speak" data="aliyuntts|aixia|上午好，这里是未来科技公司"/>
 ```
 
 resume session based on the last request:
