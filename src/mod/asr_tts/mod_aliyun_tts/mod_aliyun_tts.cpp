@@ -890,13 +890,15 @@ static switch_status_t aliyuntts_speech_close(switch_speech_handle_t *sh, switch
 }
  
 
-static switch_status_t aliyuntts_speech_feed_tts(switch_speech_handle_t *sh, char *text, switch_speech_flag_t *flags)
+static switch_status_t aliyuntts_speech_feed_tts(switch_speech_handle_t *sh, char *textParam, switch_speech_flag_t *flags)
 {
 	switch_channel_t *channel = switch_core_session_get_channel(sh->session);
 	aliyuntts_t *pvt = (aliyuntts_t *)switch_channel_get_private(channel, "aliyuntts_mod");
 	if (!pvt) {
 		return SWITCH_STATUS_FALSE;
 	}
+	
+	char *text = switch_core_strdup(pvt->pool, textParam);
 
 	switch_log_printf(SWITCH_CHANNEL_LOG, SWITCH_LOG_INFO, 
 		"Starting to process TTS request, text: %s, pvt->uuid=%s \n", text, pvt->uuid);
