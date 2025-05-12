@@ -49,6 +49,12 @@ resume session based on the last request:
 once speak completed, the session will be closed automatically.
 you need to use speak to re-open the session again if you want to speak again.
 
+### 如何订阅ASR和TTS事件
+
+     您可以通过event socket 接口订阅。 订阅ASR语音识别结果通知：event CUSTOM AsrEvent
+	 
+     订阅TTS播放开始和结束事件通知: event CUSTOM TtsEvent
+
 ### 运行环境
 
    该项目目前仅在 debian-12.5 环境下编译测试通过。其他操作系统环境尚未测试。
