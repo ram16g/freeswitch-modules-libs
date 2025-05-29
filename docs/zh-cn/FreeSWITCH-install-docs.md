@@ -112,7 +112,9 @@ cp mod_aliyun_tts.so /usr/local/freeswitchvideo/lib/freeswitch/mod/
 ```
 
 
-## build apr and apr-util
+## build apr and apr-util 
+
+注意：该步骤是可选的，如果不使用mrcp语音识别，可以跳过。使用FunAsr也可以进行测试。
 
 ```bash
 mkdir /home/mrcp/ && cd  /home/mrcp/
@@ -141,6 +143,8 @@ make install
 
 ## 编译 unimrcp
 
+注意：该步骤是可选的，如果不使用mrcp语音识别，可以跳过。使用FunAsr也可以进行测试。
+
 ```bash
 cd /home/mrcp/
 git clone https://github.com/unispeech/unimrcp.git
@@ -152,6 +156,8 @@ make install
 ```
 
 ## 编译 mod_unimrcp
+
+注意：该步骤是可选的，如果不使用mrcp语音识别，可以跳过。使用FunAsr也可以进行测试。
 
 ```bash
 cd /home/mrcp/
