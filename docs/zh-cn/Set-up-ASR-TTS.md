@@ -21,5 +21,5 @@ vim funasr.conf.xml ，我们看到 `server_url` 参数为 `ws://127.0.0.1:2710`
 ## 配置语音合成
 
 语音合成目前支持阿里云tts流式语音合成。登录到阿里云后台，搜索"智能语音交互"，开通tts试用申请。
- 找到FreeSWITCH配置文件目录下 /usr/local/freeswitchvideo/etc/freeswitch/aliyun_tts.conf.xml 文件， 
+ 找到FreeSWITCH配置文件目录下 /usr/local/freeswitchvideo/etc/freeswitch/autoload_configs/aliyun_tts.conf.xml 文件， 
  修改access_key_id、access_key_secret、app_key。 保存后进入FreeSWITCH控制台:  realod mod_aliyun_tts 即生效。
