@@ -16,6 +16,7 @@
    <extension name="inbound_acd"> 
           <condition field="destination_number"  expression="^(\d{7,13})$" >
               <action application="set" data="inherit_codec=true"/>
+			  <action application="set" data="not_save_record_flag=1"/>
               <action application="answer" />
 	          <action application="start_dtmf"/> 
 	          <action application="log" data="INFO inbound call:  ${uuid}  caller=${caller_id_number}, callee=$1 " />

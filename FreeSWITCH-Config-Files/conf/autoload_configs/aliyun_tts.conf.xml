@@ -1,6 +1,6 @@
 <configuration name="aliyun_tts.conf" description="aliyun tts configuration">
   <settings>
-      <param name="server_url" value="wss://nls-gateway-cn-beijing.aliyuncs.com/ws/v1" />
+      <param name="server_url" value="wss://nls-gateway.aliyuncs.com/ws/v1" />
 	  <param name="ws_conn_timeout_ms" value="9000" />
 	  <param name="sample_rate" value="16000" />
 	  <param name="access_key_id" value="YOUR-aliyun-Access-Key-Id" />

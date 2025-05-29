@@ -62,7 +62,7 @@ cd  /home/freeswitch/freeswitch-1.10.11.-release
  编辑模块配置文件， vim modules.conf
 ```txt
 databases/mod_mariadb 
-databases/curl
+databases/mod_curl
 ```
 去掉#号即可。
 
@@ -172,7 +172,7 @@ cp /usr/local/unimrcp/lib/libunimrcpclient.so.0 /usr/local/apr/lib/libapr-1.so.0
   
 ```bash
 cp -r /home/easyCallcenter365/freeswitch-modules-libs/FreeSWITCH-Config-Files/conf/*  /usr/local/freeswitchvideo/etc/freeswitch/
-cp -r /home/easyCallcenter365/freeswitch-modules-libs/sounds/*  /usr/local/freeswitchvideo/share/freeswitch/sounds/
+cp -r /home/easyCallcenter365/freeswitch-modules-libs/FreeSWITCH-Config-Files/share/freeswitch/*  /usr/local/freeswitchvideo/share/freeswitch/
 rm -rf /usr/local/freeswitchvideo/etc/freeswitch/sip_profiles/*ipv6*
 ```
 
