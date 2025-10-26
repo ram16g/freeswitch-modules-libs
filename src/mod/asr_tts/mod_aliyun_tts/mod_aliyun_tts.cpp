@@ -101,6 +101,7 @@ typedef struct aliyuntts {
 	std::atomic<int> play_back_stopped;
 	std::atomic<int> tts_in_progress;
 	std::atomic<int> audio_data_available;
+	std::atomic<int> synthesisStarted;
 	std::atomic<int> play_back_started;
 
     std::mutex *mtx;
@@ -118,7 +119,9 @@ typedef struct aliyuntts {
 
 } aliyuntts_t;
 
-static std::string prepare_tts_request(const char *text, aliyuntts_t *pvt);
+static std::string prepare_start_synthesis_request(aliyuntts_t *pvt);
+static std::string prepare_run_synthesis_request(const char *text, aliyuntts_t *pvt);
+static std::string prepare_stop_synthesis_request(aliyuntts_t *pvt);
 
 /// <summary>
 /// Get token
@@ -312,7 +315,9 @@ static int connect_ws(aliyuntts_t *pvt)
 
 				if (header.HasMember("name") && header["name"].IsString()) {
 					std::string name = header["name"].GetString();
-					if (name == "SynthesisCompleted") {
+					if (name == "SynthesisStarted") {
+						pvt->tts_in_progress.store(1);
+					} else if (name == "SynthesisCompleted") {
 						// Record synthesis completion time
 						long completion_time = switch_time_now() / 1000;
 						long request_time = pvt->last_request_time_ms.load();
@@ -456,52 +461,28 @@ static int connect_ws(aliyuntts_t *pvt)
 	return pvt->ws_connected.load();
 }
 
-static bool send_tts_request(aliyuntts_t *pvt, const char *text)
+static bool send_tts_command(aliyuntts_t *pvt, const std::string& request_data)
 {
-	if (!pvt || !text) {
+	if (!pvt) {
 		return false;
 	}
 
 	// Check WebSocket connection status
 	if (!pvt->ws_connected.load()) {
 		switch_log_printf(SWITCH_CHANNEL_LOG, SWITCH_LOG_WARNING,
-			"WebSocket not connected, cannot send TTS request, pvt->uuid=%s \n", pvt->uuid);
+			"WebSocket not connected, cannot send TTS command, pvt->uuid=%s \n", pvt->uuid);
 		return false;
 	}
 
-	// Check if there is an ongoing TTS request
-	if (pvt->tts_in_progress.load()) {
-		switch_log_printf(SWITCH_CHANNEL_LOG, SWITCH_LOG_WARNING,
-			"An ongoing TTS request is in progress, cannot send new request, pvt->uuid=%s \n", pvt->uuid);
-		return false;
-	}
-
-	// Reset status
-	pvt->synthesisCompleted.store(0);
-	pvt->audio_data_available.store(0);
-	pvt->tts_in_progress.store(1);
-	pvt->last_request_time_ms.store(switch_time_now() / 1000);
-
-	// Prepare TTS request data
-	std::string request_data = prepare_tts_request(text, pvt);
-	if (request_data.empty()) {
-		switch_log_printf(SWITCH_CHANNEL_LOG, SWITCH_LOG_ERROR,
-			"Failed to prepare TTS request data, pvt->uuid=%s \n", pvt->uuid);
-		pvt->tts_in_progress.store(0);
-		return false;
-	}
-
-	// Send TTS request
+	// Send TTS command
 	try {
 		pvt->ws->send(request_data);
 		switch_log_printf(SWITCH_CHANNEL_LOG, SWITCH_LOG_INFO,
-			"TTS request sent, text length=%zu, pvt->uuid=%s \n", 
-			strlen(text), pvt->uuid);
+			"TTS command sent, pvt->uuid=%s \n", pvt->uuid);
 		return true;
 	} catch (const std::exception& e) {
 		switch_log_printf(SWITCH_CHANNEL_LOG, SWITCH_LOG_ERROR,
-			"TTS request sending failed: %s, pvt->uuid=%s \n", e.what(), pvt->uuid);
-		pvt->tts_in_progress.store(0);
+			"TTS command sending failed: %s, pvt->uuid=%s \n", e.what(), pvt->uuid);
 		return false;
 	}
 }
@@ -619,6 +600,7 @@ static switch_status_t aliyuntts_speech_open(switch_speech_handle_t *sh, const c
 	new(&pvt->play_back_stopped) std::atomic<int>(1);
 	new(&pvt->tts_in_progress) std::atomic<int>(0);
 	new(&pvt->audio_data_available) std::atomic<int>(0);
+	new(&pvt->synthesisStarted) std::atomic<int>(0);
 	new(&pvt->play_back_started) std::atomic<int>(0);
 
 	// Create mutex and condition variables
@@ -664,6 +646,25 @@ static switch_status_t aliyuntts_speech_open(switch_speech_handle_t *sh, const c
 		switch_log_printf(SWITCH_CHANNEL_LOG, SWITCH_LOG_INFO,
 			"TTS processing thread started, timestamp=%ld, pvt->uuid=%s \n",
 			thread_start_time, pvt->uuid);
+		
+		auto send_tts_request = [](aliyuntts_t* pvt, const char* text) {
+			if (!text) return false;
+
+			std::string request_data = prepare_run_synthesis_request(text, pvt);
+			if (request_data.empty()) {
+				switch_log_printf(SWITCH_CHANNEL_LOG, SWITCH_LOG_ERROR,
+					"Failed to prepare RunSynthesis request data, pvt->uuid=%s \n", pvt->uuid);
+				return false;
+			}
+
+			if (send_tts_command(pvt, request_data)) {
+				pvt->synthesisCompleted.store(0);
+				pvt->tts_in_progress.store(1);
+				pvt->last_request_time_ms.store(switch_time_now() / 1000);
+				return true;
+			}
+			return false;
+		};
 
 		// Mark for preventing repeated sending
 		bool pending_request = false;
@@ -819,6 +820,14 @@ static switch_status_t aliyuntts_speech_close(switch_speech_handle_t *sh, switch
 
 	switch_log_printf(SWITCH_CHANNEL_LOG, SWITCH_LOG_INFO, "try to shutdown TTS connection...pvt->uuid=%s. \n", pvt->uuid);
 
+	// Send StopSynthesis command
+	if (pvt->synthesisStarted.load()) {
+		std::string request_data = prepare_stop_synthesis_request(pvt);
+		if (!request_data.empty()) {
+			send_tts_command(pvt, request_data);
+		}
+	}
+
 	// Check if there is an ongoing TTS request
 	if (pvt->tts_in_progress.load()) {
 		long wait_start = switch_time_now() / 1000;
@@ -917,6 +926,21 @@ static switch_status_t aliyuntts_speech_feed_tts(switch_speech_handle_t *sh, cha
 		return SWITCH_STATUS_FALSE;
 	}
 
+	// If synthesis has not started, start it
+	if (!pvt->synthesisStarted.load()) {
+		std::string request_data = prepare_start_synthesis_request(pvt);
+		if (request_data.empty()) {
+			switch_log_printf(SWITCH_CHANNEL_LOG, SWITCH_LOG_ERROR,
+				"Failed to prepare StartSynthesis request data, pvt->uuid=%s \n", pvt->uuid);
+			return SWITCH_STATUS_FALSE;
+		}
+		if (send_tts_command(pvt, request_data)) {
+			pvt->synthesisStarted.store(1);
+		} else {
+			return SWITCH_STATUS_FALSE;
+		}
+	}
+
 	// Check if there is an ongoing TTS request
 	if (pvt->tts_in_progress.load()) {
 		switch_log_printf(SWITCH_CHANNEL_LOG, SWITCH_LOG_INFO,
@@ -934,7 +958,14 @@ static switch_status_t aliyuntts_speech_feed_tts(switch_speech_handle_t *sh, cha
 	switch_log_printf(SWITCH_CHANNEL_LOG, SWITCH_LOG_INFO,
 		"Try to send TTS request directly, pvt->uuid=%s \n", pvt->uuid);
 	
-	if (!send_tts_request(pvt, text)) {
+	std::string request_data = prepare_run_synthesis_request(text, pvt);
+	if (request_data.empty()) {
+		switch_log_printf(SWITCH_CHANNEL_LOG, SWITCH_LOG_ERROR,
+			"Failed to prepare RunSynthesis request data, pvt->uuid=%s \n", pvt->uuid);
+		return SWITCH_STATUS_FALSE;
+	}
+
+	if (!send_tts_command(pvt, request_data)) {
 		switch_log_printf(SWITCH_CHANNEL_LOG, SWITCH_LOG_WARNING,
 			"Direct TTS request sending failed, add request to queue, pvt->uuid=%s \n", pvt->uuid);
 		// Send failed, add request to queue
@@ -1202,17 +1233,28 @@ SWITCH_STANDARD_APP(raliyuntts_resume_session_function)
 		return;
 	}
 
-	if (!zstr(data)) {	 
-		// Record TTS request text and current status
-		bool is_busy = !pvt->synthesisCompleted.load();
-		switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_INFO,
-						  "%s received resume_tts command, current TTS status=%s, text=%s \n", 
-						  pvt->uuid, is_busy ? "busy" : "idle", data);
+	if (!zstr(data)) {
+		if (strcmp(data, "<StopSynthesis/>") == 0) {
+			switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_INFO,
+							  "%s received resume_tts command with StopSynthesis\n",
+							  pvt->uuid);
+			if (pvt->synthesisStarted.load()) {
+				std::string request_data = prepare_stop_synthesis_request(pvt);
+				if (!request_data.empty()) {
+					send_tts_command(pvt, request_data);
+				}
+			}
+		} else {
+			// Record TTS request text and current status
+			bool is_busy = !pvt->synthesisCompleted.load();
+			switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_INFO,
+							  "%s received resume_tts command, current TTS status=%s, text=%s \n",
+							  pvt->uuid, is_busy ? "busy" : "idle", data);
 
-		// Add to TTS text queue
-		char *tts_text = switch_core_strdup(pvt->pool, data);
-		switch_queue_push(pvt->tts_text_queue, tts_text);
-
+			// Add to TTS text queue
+			char *tts_text = switch_core_strdup(pvt->pool, data);
+			switch_queue_push(pvt->tts_text_queue, tts_text);
+		}
 	} else {
 		switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_ERROR,
 						  "%s resume_tts command requires 1 parameter: TTS text.\n", pvt->uuid);
@@ -1261,23 +1303,7 @@ SWITCH_MODULE_SHUTDOWN_FUNCTION(mod_aliyun_tts_shutdown)
 }
 
 // Prepare TTS request data
-static std::string prepare_tts_request(const char *text, aliyuntts_t *pvt)
-{
-    if (!text || !pvt) {
-        return "";
-    }
-    
-    // Generate unique message ID
-    string msg_id_str = genUUID();
-    
-    // Create JSON document
-    Document document;
-    document.SetObject();
-    rapidjson::Document::AllocatorType &allocator = document.GetAllocator();
-    
-    // Add header part
-    rapidjson::Value header(rapidjson::kObjectType);
-    header.AddMember("namespace", rapidjson::StringRef("SpeechSynthesizer"), allocator);
+header.AddMember("namespace", rapidjson::StringRef("FlowingSpeechSynthesizer"), allocator);
     header.AddMember("name", rapidjson::StringRef("StartSynthesis"), allocator);
     header.AddMember("message_id", rapidjson::StringRef(msg_id_str.c_str()), allocator);
     header.AddMember("appkey", rapidjson::StringRef(globals.app_key), allocator);
@@ -1286,7 +1312,6 @@ static std::string prepare_tts_request(const char *text, aliyuntts_t *pvt)
     
     // Add payload part
     rapidjson::Value payload(rapidjson::kObjectType);
-    payload.AddMember("text", rapidjson::StringRef(text), allocator);
     payload.AddMember("voice", rapidjson::StringRef(pvt->voice), allocator);
     payload.AddMember("format", rapidjson::StringRef("wav"), allocator);
     payload.AddMember("sample_rate", globals.sample_rate, allocator);
@@ -1303,6 +1328,81 @@ static std::string prepare_tts_request(const char *text, aliyuntts_t *pvt)
     sdk.AddMember("version", rapidjson::StringRef("1.0.0"), allocator);
     context.AddMember("sdk", sdk, allocator);
     document.AddMember("context", context, allocator);
+    
+    // Convert to JSON string
+    rapidjson::StringBuffer buffer;
+    rapidjson::Writer<rapidjson::StringBuffer> writer(buffer);
+    document.Accept(writer);
+    
+    return buffer.GetString();
+}
+
+static std::string prepare_run_synthesis_request(const char *text, aliyuntts_t *pvt)
+{
+    if (!text || !pvt) {
+        return "";
+    }
+    
+    // Generate unique message ID
+    string msg_id_str = genUUID();
+    
+    // Create JSON document
+    Document document;
+    document.SetObject();
+    rapidjson::Document::AllocatorType &allocator = document.GetAllocator();
+    
+    // Add header part
+    rapidjson::Value header(rapidjson::kObjectType);
+    header.AddMember("namespace", rapidjson::StringRef("FlowingSpeechSynthesizer"), allocator);
+    header.AddMember("name", rapidjson::StringRef("RunSynthesis"), allocator);
+    header.AddMember("message_id", rapidjson::StringRef(msg_id_str.c_str()), allocator);
+    header.AddMember("appkey", rapidjson::StringRef(globals.app_key), allocator);
+    header.AddMember("task_id", rapidjson::StringRef(pvt->task_uuid), allocator);
+    document.AddMember("header", header, allocator);
+    
+    // Add payload part
+    rapidjson::Value payload(rapidjson::kObjectType);
+    payload.AddMember("text", rapidjson::StringRef(text), allocator);
+    document.AddMember("payload", payload, allocator);
+    
+    // Add context part
+    rapidjson::Value context(rapidjson::kObjectType);
+    rapidjson::Value sdk(rapidjson::kObjectType);
+    sdk.AddMember("name", rapidjson::StringRef("nls-sdk-cpp"), allocator);
+    sdk.AddMember("version", rapidjson::StringRef("1.0.0"), allocator);
+    context.AddMember("sdk", sdk, allocator);
+    document.AddMember("context", context, allocator);
+    
+    // Convert to JSON string
+    rapidjson::StringBuffer buffer;
+    rapidjson::Writer<rapidjson::StringBuffer> writer(buffer);
+    document.Accept(writer);
+    
+    return buffer.GetString();
+}
+
+static std::string prepare_stop_synthesis_request(aliyuntts_t *pvt)
+{
+    if (!pvt) {
+        return "";
+    }
+    
+    // Generate unique message ID
+    string msg_id_str = genUUID();
+    
+    // Create JSON document
+    Document document;
+    document.SetObject();
+    rapidjson::Document::AllocatorType &allocator = document.GetAllocator();
+    
+    // Add header part
+    rapidjson::Value header(rapidjson::kObjectType);
+    header.AddMember("namespace", rapidjson::StringRef("FlowingSpeechSynthesizer"), allocator);
+    header.AddMember("name", rapidjson::StringRef("StopSynthesis"), allocator);
+    header.AddMember("message_id", rapidjson::StringRef(msg_id_str.c_str()), allocator);
+    header.AddMember("appkey", rapidjson::StringRef(globals.app_key), allocator);
+    header.AddMember("task_id", rapidjson::StringRef(pvt->task_uuid), allocator);
+    document.AddMember("header", header, allocator);
     
     // Convert to JSON string
     rapidjson::StringBuffer buffer;
